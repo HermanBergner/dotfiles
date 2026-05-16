@@ -37,3 +37,6 @@ if [ -z "$SSH_AUTH_SOCK" ]; then
     eval $(ssh-agent -s) > /dev/null 2>&1
     ssh-add ~/.ssh/id_ed25519 2>/dev/null
 fi
+
+# Vault
+export VAULT_ADDR=http://localhost:8200

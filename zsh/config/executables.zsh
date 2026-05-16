@@ -31,3 +31,9 @@ pbi() {
   # Open via Windows file association (works reliably with Store apps like Power BI)
   powershell.exe -NoProfile -Command "Invoke-Item -LiteralPath '$winpath'"
 }
+
+# Start ssh-agent if not running
+if [ -z "$SSH_AUTH_SOCK" ]; then
+    eval $(ssh-agent -s) > /dev/null 2>&1
+    ssh-add ~/.ssh/id_ed25519 2>/dev/null
+fi

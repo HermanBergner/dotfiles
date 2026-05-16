@@ -5,32 +5,41 @@ These rules apply to all projects running on the Hetzner VPS (bergner.no).
 
 ## Infrastructure
 
-Server: Hetzner VPS, Ubuntu 24.04, Helsinki.
+Server: Hetzner VPS CPX22, Ubuntu 24.04, Helsinki.
 All services run in Docker containers — never install directly on the host.
 Reverse proxy: Caddy. All public services route through subdomains on bergner.no.
-Database: PostgreSQL in Docker on the backend network.
+Database: PostgreSQL 16 in Docker on the backend network. Credentials at secret/postgres/dev in Vault.
 Secrets: HashiCorp Vault v1.18.5 in Docker at http://localhost:8200.
 Docker network: backend (external: true) — all services join this network.
 
+## Vault — Critical Information
+
+Vault seals on every server restart and must be manually unsealed before dependent services start.
+Unseal procedure: run ~/scripts/unseal-vault.sh and enter 3 of 5 unseal keys when prompted.
+After unsealing, start Vault-dependent services manually with docker compose up -d.
+Vault UI: accessible via SSH tunnel only — ssh -L 8200:localhost:8200 bergner -N then http://localhost:8200.
+Dev token comes from VAULT_TOKEN environment variable — never hardcoded.
+Secret paths follow the pattern: secret/<service>/<environment> (e.g. secret/postgres/dev).
+Verify a Vault path exists before referencing it in code.
+
 ## Secrets Management
 
-All secrets live exclusively in HashiCorp Vault at secret/ path.
+All secrets live exclusively in HashiCorp Vault at the secret/ path.
 Never use .env files for secrets.
 Never hardcode secrets in docker-compose files, code, or config.
-Always reference secrets by Vault path (e.g. secret/postgres/dev).
-Verify a Vault path exists before referencing it in code.
+Always reference secrets by Vault path.
 Fetch secrets at runtime via hvac (Python) or node-vault (Node.js).
-Vault token must always come from VAULT_TOKEN environment variable — never hardcoded.
-Never log, print, or expose secret values.
+Vault token must always come from VAULT_TOKEN environment variable.
+Never log, print, or expose secret values — only reference path names.
 
 ## Docker & Networking
 
 All services join the backend Docker network.
 Services communicate internally by container name — never via public URLs.
-Database and internal service ports bind to 127.0.0.1 only.
-New services get their own directory under ~/services/ or ~/projects/.
-Use restart: unless-stopped for infrastructure services.
-Use restart: no for services that depend on Vault (start manually after unseal).
+Database and internal ports bind to 127.0.0.1 only — never exposed publicly.
+New services get their own directory under ~/services/ (infrastructure) or ~/projects/ (apps).
+Infrastructure services (Vault, Postgres, Caddy): restart: unless-stopped
+Services that depend on Vault: restart: no — must be started manually after Vault is unsealed.
 Always use non-root users inside containers where possible.
 
 ## Security Rules
@@ -45,7 +54,7 @@ Always scan for vulnerabilities before adding dependencies (npm audit, pip-audit
 
 ## Destructive Actions — Always Confirm First
 
-In addition to the global rules, the following also require explicit confirmation:
+In addition to the global rules, the following require explicit confirmation:
 - Modifying firewall rules
 - Modifying Caddy config
 - Rotating or deleting Vault secrets

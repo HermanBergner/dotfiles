@@ -19,4 +19,10 @@ git_branch() {
   echo "%F{140}(%{%G%} $branch)%f "
 }
 
-prompt='%F{111}%{󰣇%G%}%f %F{250}$(short_path) $(git_branch)'
+ssh_indicator() {
+  if [ -n "$SSH_CONNECTION" ]; then
+    echo "%F{214}⬡ SSH %f"
+  fi
+}
+
+prompt='$(ssh_indicator)%F{111}%{󰣇%G%}%f %F{250}$(short_path) $(git_branch)'

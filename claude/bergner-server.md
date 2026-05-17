@@ -7,7 +7,7 @@ These rules apply to all projects running on the Hetzner VPS (bergner.no).
 
 Server: Hetzner VPS CPX22, Ubuntu 24.04, Helsinki.
 All services run in Docker containers — never install directly on the host.
-Reverse proxy: Caddy. All public services route through subdomains on bergner.no.
+Reverse proxy: Caddy, running directly on the host (not in Docker). All public services route through subdomains on bergner.no.
 Database: PostgreSQL 16 in Docker on the backend network. Credentials at secret/postgres/dev in Vault.
 Secrets: HashiCorp Vault v1.18.5 in Docker at http://localhost:8200.
 Docker network: backend (external: true) — all services join this network.
@@ -36,9 +36,11 @@ Never log, print, or expose secret values — only reference path names.
 
 All services join the backend Docker network.
 Services communicate internally by container name — never via public URLs.
+To expose a service to Caddy, bind its port to 127.0.0.1 (e.g. "127.0.0.1:8080:80") and use localhost in the Caddyfile — Caddy cannot resolve Docker container names.
 Database and internal ports bind to 127.0.0.1 only — never exposed publicly.
 New services get their own directory under ~/services/ (infrastructure) or ~/projects/ (apps).
-Infrastructure services (Vault, Postgres, Caddy): restart: unless-stopped
+Infrastructure services (Vault, Postgres): restart: unless-stopped
+Caddy runs on the host via systemd — not in Docker.
 Services that depend on Vault: restart: no — must be started manually after Vault is unsealed.
 Always use non-root users inside containers where possible.
 

@@ -40,3 +40,41 @@ fi
 
 # Vault
 export VAULT_ADDR=http://localhost:8200
+
+# Tmux
+alias tl='tmux list-sessions'
+alias tk='tmux kill-session -t'
+
+# New session: tn <name> [dir]
+tn() {
+  local name="${1:?session name required}"
+  local dir="${2:-.}"
+  if tmux has-session -t "$name" 2>/dev/null; then
+    echo "Session '$name' already exists"
+  else
+    tmux new-session -d -s "$name" -c "$dir"
+    echo "Created session '$name'"
+  fi
+}
+
+# Attach: ta [name] — named attach, or last session, or new session if none
+ta() {
+  if [[ -n "$1" ]]; then
+    tmux attach-session -t "$1"
+  else
+    tmux attach-session 2>/dev/null || tmux new-session
+  fi
+}
+
+# FZF session picker — fuzzy search with pane preview, attach or switch
+ts() {
+  local session
+  session=$(tmux list-sessions -F '#{session_name}' 2>/dev/null \
+    | fzf --reverse --prompt 'session: ' --preview 'tmux capture-pane -pt {}' --preview-window=right:60%)
+  [[ -z "$session" ]] && return
+  if [[ -n "$TMUX" ]]; then
+    tmux switch-client -t "$session"
+  else
+    tmux attach-session -t "$session"
+  fi
+}

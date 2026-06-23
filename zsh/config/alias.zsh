@@ -1,6 +1,15 @@
 # Function
 current_branch() { git symbolic-ref --quiet --short HEAD || git rev-parse --short HEAD 2>/dev/null; }
-main_branch() { git rev-parse --abbrev-ref origin/HEAD 2>/dev/null | sed 's@^origin/@@'; }
+main_branch() {
+  # Prefer a remote-tracking branch (fetch keeps these current); origin/HEAD is a
+  # local symbolic ref pinned at clone time and goes stale/unset when the remote
+  # default changes. Fall back to origin/HEAD if no known main-ish branch exists.
+  local b
+  for b in main master trunk; do
+    git show-ref -q --verify "refs/remotes/origin/$b" && { echo "$b"; return; }
+  done
+  git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's@^origin/@@'
+}
 
 gco() {
   if [[ "$1" == "-r" ]]; then
